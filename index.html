@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PantauAds — Transparansi Real-Time Google Ads, Meta Ads & SEO</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      section { break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+
+  <!-- KONFIGURASI API GOOGLE APPS SCRIPT -->
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwLfhuUKDLYT02r8ZkBTYs1kBAbeHaTtiz7SZpwt0exUDZrmMSlQ5U1VESUk5NX5lml/exec";
+  </script>
+
+  <!-- ==================== LAYAR LOGIN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-8 border border-slate-100">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4 shadow-lg shadow-blue-600/30">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">PantauAds Portal</h1>
+        <p class="text-xs text-slate-500 mt-1">Transparansi Real-Time Google Ads, Meta Ads & SEO</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">ID Klien</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fas fa-id-badge"></i></span>
+            <input type="text" id="input-client-id" required placeholder="Contoh: ATH001" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">PIN Akses</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fas fa-lock"></i></span>
+            <input type="password" id="input-pin" required placeholder="••••" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold text-center"></div>
+
+        <button type="submit" id="btn-login" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-600/25 transition text-sm">
+          Masuk ke Dasbor
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-100 text-center">
+        <button onclick="loadDemoData()" class="text-xs font-semibold text-slate-500 hover:text-blue-600 transition">
+          <i class="fas fa-play-circle mr-1"></i> Lihat Simulasi Demo (ATH001)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LAYAR DASBOR UTAMA ==================== -->
+  <div id="dashboard-screen" class="hidden">
+    <!-- Top Navbar -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-blue-600 text-white rounded-xl flex items-center justify-center font-bold text-base">
+            <i class="fas fa-bolt"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="nav-client-name" class="font-extrabold text-slate-900 text-sm sm:text-base leading-none">Nama Klien</h2>
+              <span id="nav-paket-badge" class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">STARTER</span>
+            </div>
+            <p id="nav-website" class="text-[11px] text-slate-500 mt-1">website.com</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-2.5 no-print">
+          <span id="nav-last-update" class="hidden lg:inline-block text-[11px] text-slate-400 mr-1">Update: -</span>
+          <button onclick="window.print()" class="text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition" title="Cetak atau Simpan sebagai PDF">
+            <i class="fas fa-file-pdf text-rose-500 mr-1"></i> <span class="hidden sm:inline">Laporan PDF</span>
+          </button>
+          <button onclick="refreshDashboard()" id="btn-refresh" class="text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-xl transition">
+            <i class="fas fa-sync-alt mr-1"></i> Segarkan
+          </button>
+          <button onclick="logout()" class="text-xs font-bold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3 py-2 rounded-xl transition">
+            <i class="fas fa-sign-out-alt mr-1"></i> <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+      <!-- 1. PANEL PROTEKSI BUDGET ANTI-BONCOS -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h3 class="text-sm font-extrabold text-slate-900 uppercase tracking-wide">Sistem Pengaman Budget Iklan (Anti-Boncos)</h3>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Kampanye otomatis dijeda sementara jika pemakaian mencapai 98% dari batas maksimal.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500 font-semibold">Status Kampanye:</span>
+            <span id="status-iklan-badge" class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full">ACTIVE</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex justify-between text-xs sm:text-sm font-bold">
+            <span class="text-slate-600">Terpakai: <span id="budget-used-text" class="text-slate-900">Rp 0</span></span>
+            <span class="text-slate-600">Batas Maksimal: <span id="budget-max-text" class="text-blue-600">Rp 0</span></span>
+          </div>
+          <div class="w-full bg-slate-100 h-4 rounded-full overflow-hidden p-0.5 border border-slate-200">
+            <div id="budget-progress-bar" style="width: 0%" class="bg-emerald-500 h-full rounded-full transition-all duration-700"></div>
+          </div>
+          <div class="flex justify-between text-[11px] font-semibold text-slate-500">
+            <span id="budget-percent-text">0% terpakai</span>
+            <span>Sisa Saldo Aman: <strong id="budget-remaining-text" class="text-emerald-600">Rp 0</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. KARTU RINGKASAN PERFORMA ADS -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-bold uppercase">Total Klik Iklan</span>
+            <i class="fas fa-mouse-pointer text-blue-500"></i>
+          </div>
+          <div id="metric-clicks" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</div>
+          <p id="metric-impressions" class="text-[11px] text-slate-500 mt-1">Dari 0 tayangan (Impresi)</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-bold uppercase">Konversi / Leads</span>
+            <i class="fas fa-user-check text-emerald-500"></i>
+          </div>
+          <div id="metric-leads" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">0</div>
+          <p id="metric-cvr" class="text-[11px] text-slate-500 mt-1">Rasio konversi klik: 0%</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-bold uppercase">Biaya per Lead (CPL)</span>
+            <i class="fas fa-tag text-amber-500"></i>
+          </div>
+          <div id="metric-cpl" class="text-2xl sm:text-3xl font-extrabold text-slate-900">Rp 0</div>
+          <p class="text-[11px] text-slate-500 mt-1">Rata-rata biaya per pendaftar</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-bold uppercase">Trafik Organik SEO</span>
+            <i class="fas fa-search text-purple-500"></i>
+          </div>
+          <div id="metric-seo-clicks" class="text-2xl sm:text-3xl font-extrabold text-purple-600">0</div>
+          <p id="metric-seo-pos" class="text-[11px] text-slate-500 mt-1">Posisi rata-rata Google: -</p>
+        </div>
+      </section>
+
+      <!-- 3. RINCIAN PERFORMA PER EVENT & AKSES DATA PENDAFTAR (BARU) -->
+      <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Rincian Pendaftar per Kampanye / Event Aktif</h3>
+            <p class="text-xs text-slate-500">Klik tombol <strong>Buka Data Pendaftar</strong> untuk menghubungi calon peserta melalui WhatsApp</p>
+          </div>
+          <span id="active-events-count" class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full self-start sm:self-auto">0 Event Aktif</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                <th class="py-3 pr-4">Nama Event / Kampanye</th>
+                <th class="py-3 px-4 text-center">Status</th>
+                <th class="py-3 px-4 text-right">Leads Masuk</th>
+                <th class="py-3 px-4 text-right">Kontribusi</th>
+                <th class="py-3 px-4 hidden md:table-cell">Sinkronisasi Terakhir</th>
+                <th class="py-3 pl-4 text-right no-print">Aksi Tim Admin</th>
+              </tr>
+            </thead>
+            <tbody id="events-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <!-- Diisi otomatis oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. ANALISA STRATEGIS & REKOMENDASI PERENCANAAN BUDGET BERIKUTNYA (BARU) -->
+      <section class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">Smart Advisor</span>
+              <h3 class="text-base font-extrabold tracking-tight">Analisa Strategis & Rekomendasi Budget Bulan Depan</h3>
+            </div>
+            <p class="text-xs text-blue-200 mt-1">Simulasi otomatis berdasarkan efisiensi biaya iklan (CPL) dan rasio konversi kampanye berjalan</p>
+          </div>
+        </div>
+
+        <!-- Insight & Evaluasi Otomatis -->
+        <div id="strategic-insight-box" class="bg-white/10 border border-white/15 rounded-xl p-4 mb-5 text-xs sm:text-sm leading-relaxed text-blue-50">
+          Memuat analisa performa...
+        </div>
+
+        <!-- 3 Pilihan Paket Proyeksi Budget -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Opsi 1: Konservatif -->
+          <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">Opsi 1 — Stabil (Pertahankan)</span>
+            <div id="plan-1-budget" class="text-xl font-extrabold text-white mt-1">Rp 0</div>
+            <p class="text-xs text-blue-200 mt-1">Estimasi hasil: <strong id="plan-1-leads" class="text-emerald-400">0 Leads</strong></p>
+            <p class="text-[11px] text-slate-300 mt-2">Cocok untuk menjaga arus pendaftar tetap stabil dengan biaya yang sama.</p>
+          </div>
+
+          <!-- Opsi 2: Growth (Disarankan) -->
+          <div class="bg-blue-600/30 border-2 border-blue-400 rounded-xl p-4 relative">
+            <span class="bg-blue-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">Rekomendasi Growth (+30%)</span>
+            <div id="plan-2-budget" class="text-xl font-extrabold text-white mt-1.5">Rp 0</div>
+            <p class="text-xs text-blue-100 mt-1">Estimasi hasil: <strong id="plan-2-leads" class="text-emerald-300">0 Leads</strong></p>
+            <p class="text-[11px] text-blue-100 mt-2">Memperluas jangkauan audiens potensial sebelum kuota pendaftaran ditutup.</p>
+          </div>
+
+          <!-- Opsi 3: Scale-Up -->
+          <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Opsi 3 — Akselerasi (+50%)</span>
+            <div id="plan-3-budget" class="text-xl font-extrabold text-white mt-1">Rp 0</div>
+            <p class="text-xs text-blue-200 mt-1">Estimasi hasil: <strong id="plan-3-leads" class="text-amber-300">0 Leads</strong></p>
+            <p class="text-[11px] text-slate-300 mt-2">Direkomendasikan menjelang puncak masa penerimaan siswa / promo akhir periode.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. GRAFIK PERTUMBUHAN & CHECKLIST SEO -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Grafik SEO & Leads -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Grafik Pertumbuhan Trafik Organik (SEO)</h3>
+              <p class="text-xs text-slate-500">Data klik pencarian gratis & pencarian merek dari Google Search Console</p>
+            </div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="seoChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Checklist Progres Kerja SEO & Artikel -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-sm font-extrabold text-slate-900">Progres Teknis & Artikel SEO</h3>
+            <p class="text-xs text-slate-500">Laporan pengerjaan tim agensi bulan ini</p>
+          </div>
+          <div id="checklist-container" class="space-y-3 overflow-y-auto max-h-64 pr-1 flex-1">
+            <!-- Diisi otomatis oleh JS -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    let seoChartInstance = null;
+
+    function formatRupiah(num) {
+      return 'Rp ' + Math.round(Number(num || 0)).toLocaleString('id-ID');
+    }
+
+    // Auto-Login saat halaman dimuat ulang / di-refresh
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedId = localStorage.getItem('pantauads_id');
+      const savedPin = localStorage.getItem('pantauads_pin');
+      if (savedId && savedPin && API_URL && !API_URL.includes("MASUKKAN_URL")) {
+        fetchClientData(savedId, savedPin, true);
+      }
+    });
+
+    // Fungsi penarik data dari Google Sheets
+    async function fetchClientData(clientId, pin, isSilent = false) {
+      const errorBox = document.getElementById('login-error');
+      const btn = document.getElementById('btn-login');
+      const btnRefresh = document.getElementById('btn-refresh');
+
+      if (!isSilent) {
+        errorBox.classList.add('hidden');
+        btn.disabled = true;
+        btn.innerText = "Memverifikasi...";
+      } else if (btnRefresh) {
+        btnRefresh.innerHTML = `<i class="fas fa-sync-alt fa-spin mr-1"></i> Memuat...`;
+      }
+
+      try {
+        const url = `${API_URL}?id=${encodeURIComponent(clientId)}&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === "success") {
+          localStorage.setItem('pantauads_id', clientId);
+          localStorage.setItem('pantauads_pin', pin);
+          renderDashboard(data);
+        } else {
+          localStorage.removeItem('pantauads_id');
+          localStorage.removeItem('pantauads_pin');
+          document.getElementById('dashboard-screen').classList.add('hidden');
+          document.getElementById('login-screen').classList.remove('hidden');
+          errorBox.innerText = data.message || "ID Klien atau PIN tidak sesuai.";
+          errorBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (!isSilent) {
+          errorBox.innerText = "Gagal terhubung ke server database. Pastikan Web App GAS sudah di-deploy dengan akses 'Anyone'.";
+          errorBox.classList.remove('hidden');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Masuk ke Dasbor";
+        if (btnRefresh) {
+          btnRefresh.innerHTML = `<i class="fas fa-sync-alt mr-1"></i> Segarkan`;
+        }
+      }
+    }
+
+    // Handle Form Login
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const clientId = document.getElementById('input-client-id').value.trim().toUpperCase();
+      const pin = document.getElementById('input-pin').value.trim();
+
+      if (!API_URL || API_URL.includes("MASUKKAN_URL")) {
+        const errorBox = document.getElementById('login-error');
+        errorBox.innerText = "URL Web App Code.gs belum diisi di index.html.";
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      fetchClientData(clientId, pin, false);
+    });
+
+    // Tombol Segarkan Data Tanpa Logout
+    function refreshDashboard() {
+      const savedId = localStorage.getItem('pantauads_id');
+      const savedPin = localStorage.getItem('pantauads_pin');
+      if (savedId && savedPin) {
+        fetchClientData(savedId, savedPin, true);
+      }
+    }
+
+    // Data Simulasi Demo
+    function loadDemoData() {
+      const demoPayload = {
+        status: "success",
+        profile: {
+          id: "ATH001",
+          name: "KB-TK Sekolah Athalia (Demo)",
+          website: "leoyesi.github.io/sitinclass-kbtk",
+          paket: "Starter",
+          budgetMax: 5000000,
+          statusIklan: "ACTIVE"
+        },
+        adsSummary: {
+          Spend_Bulan_Ini: 2850000,
+          Klik: 1420,
+          Impresi: 38500,
+          Konversi_Leads: 64,
+          Last_Update: "Hari ini, 09:30 WIB"
+        },
+        activeEvents: [
+          { Nama_Event: "Sit-In Class KB-TK Nov 2026", ID_Sheet_Pendaftar: "1EQ5JlSoTidB2QfQzNiUVthhzet8pNXWSq243wNW4bN0", Status_Event: "AKTIF", Total_Leads: 42, Last_Sync: "Hari ini, 09:30 WIB" },
+          { Nama_Event: "Open House SD Athalia", ID_Sheet_Pendaftar: "", Status_Event: "AKTIF", Total_Leads: 22, Last_Sync: "Hari ini, 09:30 WIB" }
+        ],
+        seoHistory: [
+          { Tanggal: "Minggu 1", Klik_Organik: 120, Posisi_Rata2: 18.4 },
+          { Tanggal: "Minggu 2", Klik_Organik: 185, Posisi_Rata2: 14.2 },
+          { Tanggal: "Minggu 3", Klik_Organik: 260, Posisi_Rata2: 10.8 },
+          { Tanggal: "Minggu 4", Klik_Organik: 340, Posisi_Rata2: 7.5 }
+        ],
+        seoChecklist: [
+          { Kategori: "Branding", Tugas: "Optimasi Meta Title & Google Business Profile", Status: "Selesai", Link_Bukti: "https://leoyesi.github.io/sitinclass-kbtk/" },
+          { Kategori: "Teknis", Tugas: "Pemasangan Meta Pixel, GTM & Google Search Console", Status: "Selesai", Link_Bukti: "" },
+          { Kategori: "Artikel SEO", Tugas: "Artikel 1: Pentingnya Kelas Eksplorasi Anak Usia 1-4 Tahun", Status: "Selesai", Link_Bukti: "#" },
+          { Kategori: "Artikel SEO", Tugas: "Artikel 2: Tips Memilih KB-TK Berbasis Karakter di BSD", Status: "Proses", Link_Bukti: "" }
+        ]
+      };
+      renderDashboard(demoPayload);
+    }
+
+    function renderDashboard(data) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('dashboard-screen').classList.remove('hidden');
+
+      // 1. Profil Header
+      document.getElementById('nav-client-name').innerText = data.profile.name;
+      document.getElementById('nav-paket-badge').innerText = data.profile.paket;
+      document.getElementById('nav-website').innerText = data.profile.website;
+      document.getElementById('nav-last-update').innerText = `Update: ${data.adsSummary.Last_Update || '-'}`;
+
+      // 2. Panel Budget & Anti-Boncos
+      const used = Number(data.adsSummary.Spend_Bulan_Ini) || 0;
+      const max = Number(data.profile.budgetMax) || 1;
+      const remaining = Math.max(0, max - used);
+      const percent = Math.min(100, Math.round((used / max) * 100));
+
+      document.getElementById('budget-used-text').innerText = formatRupiah(used);
+      document.getElementById('budget-max-text').innerText = formatRupiah(max);
+      document.getElementById('budget-remaining-text').innerText = formatRupiah(remaining);
+      document.getElementById('budget-percent-text').innerText = `${percent}% terpakai`;
+
+      const bar = document.getElementById('budget-progress-bar');
+      bar.style.width = `${percent}%`;
+      bar.className = "h-full rounded-full transition-all duration-700 " +
+        (percent >= 90 ? "bg-rose-500" : percent >= 75 ? "bg-amber-500" : "bg-emerald-500");
+
+      const statusBadge = document.getElementById('status-iklan-badge');
+      statusBadge.innerText = data.profile.statusIklan || "ACTIVE";
+      statusBadge.className = data.profile.statusIklan === "PAUSED"
+        ? "bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full"
+        : "bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full";
+
+      // 3. Metrik Utama
+      const clicks = Number(data.adsSummary.Klik) || 0;
+      const impressions = Number(data.adsSummary.Impresi) || 0;
+      const leads = Number(data.adsSummary.Konversi_Leads) || 0;
+      const cpl = leads > 0 ? Math.round(used / leads) : 0;
+      const cvr = clicks > 0 ? ((leads / clicks) * 100).toFixed(1) : "0.0";
+
+      document.getElementById('metric-clicks').innerText = clicks.toLocaleString('id-ID');
+      document.getElementById('metric-impressions').innerText = `Dari ${impressions.toLocaleString('id-ID')} tayangan (Impresi)`;
+      document.getElementById('metric-leads').innerText = leads.toLocaleString('id-ID');
+      document.getElementById('metric-cvr').innerText = `Rasio konversi klik: ${cvr}%`;
+      document.getElementById('metric-cpl').innerText = formatRupiah(cpl);
+
+      const latestSeo = data.seoHistory && data.seoHistory.length > 0 ? data.seoHistory[data.seoHistory.length - 1] : null;
+      document.getElementById('metric-seo-clicks').innerText = latestSeo ? Number(latestSeo.Klik_Organik).toLocaleString('id-ID') : "0";
+      document.getElementById('metric-seo-pos').innerText = latestSeo ? `Posisi rata-rata Google: #${latestSeo.Posisi_Rata2}` : "Menunggu indeks Search Console";
+
+      // 4. Render Tabel Rincian Event Aktif + Tombol Buka Google Sheets Pendaftar
+      const events = data.activeEvents || [];
+      document.getElementById('active-events-count').innerText = `${events.length} Event Aktif`;
+      const tbody = document.getElementById('events-table-body');
+
+      if (events.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-xs text-slate-400 italic">Belum ada event aktif terdaftar di tab Daftar_Event.</td></tr>`;
+      } else {
+        const totalEventLeads = events.reduce((acc, ev) => acc + (Number(ev.Total_Leads) || 0), 0) || 1;
+        tbody.innerHTML = events.map(ev => {
+          const evLeads = Number(ev.Total_Leads) || 0;
+          const share = Math.round((evLeads / totalEventLeads) * 100);
+          const sheetUrl = ev.ID_Sheet_Pendaftar ? `https://docs.google.com/spreadsheets/d/${ev.ID_Sheet_Pendaftar}/edit` : "";
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3.5 pr-4 font-bold text-slate-900">${ev.Nama_Event || '-'}</td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">${ev.Status_Event || 'AKTIF'}</span>
+              </td>
+              <td class="py-3.5 px-4 text-right font-extrabold text-emerald-600">${evLeads.toLocaleString('id-ID')}</td>
+              <td class="py-3.5 px-4 text-right text-xs font-semibold text-slate-500">${share}%</td>
+              <td class="py-3.5 px-4 text-xs text-slate-400 hidden md:table-cell">${ev.Last_Sync || '-'}</td>
+              <td class="py-3.5 pl-4 text-right no-print">
+                ${sheetUrl
+                  ? `<a href="${sheetUrl}" target="_blank" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-sm transition">
+                      <i class="fas fa-table"></i> Buka Data Pendaftar
+                    </a>`
+                  : `<span class="text-[11px] text-slate-400 italic">Link tidak tersedia</span>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 5. Analisa Strategis & Rekomendasi Budget Bulan Depan
+      const insightBox = document.getElementById('strategic-insight-box');
+      const baseBudget = max > 1 ? max : (used > 0 ? used : 3000000);
+      const effectiveCpl = cpl > 0 ? cpl : 150000;
+
+      let insightHtml = "";
+      if (leads === 0) {
+        insightHtml = `<strong>Fase Pembelajaran Iklan (Learning Phase):</strong> Kampanye sedang mengumpulkan data audiens awal. Pertahankan budget maksimal <strong>${formatRupiah(baseBudget)}</strong> sambil tim agensi mengoptimalkan materi iklan dan kata kunci berkonversi tinggi.`;
+      } else if (percent >= 80) {
+        insightHtml = `<strong>Performa Tinggi & Serapan Budget Optimal (${percent}%):</strong> Rata-rata biaya per pendaftar saat ini adalah <strong>${formatRupiah(cpl)}</strong> (rasio konversi <strong>${cvr}%</strong>). Karena sisa saldo tinggal <strong>${formatRupiah(remaining)}</strong>, disarankan menaikkan plafon budget bulan depan (+30%) agar momentum iklan tidak terhenti di tengah jalan.`;
+      } else {
+        insightHtml = `<strong>Evaluasi Efisiensi Kampanye:</strong> Dengan pemakaian dana <strong>${formatRupiah(used)}</strong> (${percent}% dari plafon), kampanye menghasilkan <strong>${leads} pendaftar</strong> dengan biaya <strong>${formatRupiah(cpl)}/lead</strong>. Tim agensi merekomendasikan alokasi ulang dana ke materi iklan dengan konversi tertinggi untuk menekan CPL lebih rendah lagi.`;
+      }
+      insightBox.innerHTML = insightHtml;
+
+      // Hitung 3 Skenario Proyeksi Bulan Depan
+      const p1 = baseBudget;
+      const p2 = Math.round(baseBudget * 1.3);
+      const p3 = Math.round(baseBudget * 1.5);
+
+      document.getElementById('plan-1-budget').innerText = formatRupiah(p1);
+      document.getElementById('plan-1-leads').innerText = `± ${Math.max(1, Math.round(p1 / effectiveCpl))} Leads`;
+
+      document.getElementById('plan-2-budget').innerText = formatRupiah(p2);
+      document.getElementById('plan-2-leads').innerText = `± ${Math.max(1, Math.round(p2 / effectiveCpl))} Leads`;
+
+      document.getElementById('plan-3-budget').innerText = formatRupiah(p3);
+      document.getElementById('plan-3-leads').innerText = `± ${Math.max(1, Math.round(p3 / effectiveCpl))} Leads`;
+
+      // 6. Render Grafik SEO
+      const labels = (data.seoHistory || []).map(item => item.Tanggal);
+      const seoClicksData = (data.seoHistory || []).map(item => Number(item.Klik_Organik) || 0);
+
+      const ctx = document.getElementById('seoChart').getContext('2d');
+      if (seoChartInstance) seoChartInstance.destroy();
+      seoChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels.length ? labels : ['Belum ada data'],
+          datasets: [{
+            label: 'Klik Organik Gratis (Google Search)',
+            data: seoClicksData.length ? seoClicksData : [0],
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+            borderWidth: 3,
+            tension: 0.35,
+            fill: true,
+            pointBackgroundColor: '#2563eb',
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 7. Render Checklist Pekerjaan SEO
+      const checklistEl = document.getElementById('checklist-container');
+      if (!data.seoChecklist || data.seoChecklist.length === 0) {
+        checklistEl.innerHTML = `<p class="text-xs text-slate-400 italic">Belum ada daftar tugas SEO yang ditambahkan.</p>`;
+      } else {
+        checklistEl.innerHTML = data.seoChecklist.map(item => {
+          const isDone = String(item.Status).toLowerCase() === 'selesai';
+          return `
+            <div class="p-3 rounded-xl border ${isDone ? 'bg-slate-50 border-slate-200' : 'bg-amber-50/50 border-amber-200'} flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5">
+                <i class="fas ${isDone ? 'fa-check-circle text-emerald-500' : 'fa-clock text-amber-500'} mt-0.5 text-sm"></i>
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">${item.Kategori || 'SEO'}</span>
+                  <p class="text-xs font-bold text-slate-800 leading-snug">${item.Tugas}</p>
+                </div>
+              </div>
+              ${item.Link_Bukti ? `<a href="${item.Link_Bukti}" target="_blank" class="text-[11px] font-bold text-blue-600 hover:underline flex-shrink-0 no-print">Lihat <i class="fas fa-external-link-alt text-[9px]"></i></a>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('pantauads_id');
+      localStorage.removeItem('pantauads_pin');
+      document.getElementById('dashboard-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-form').reset();
+    }
+  </script>
+</body>
+</html>
