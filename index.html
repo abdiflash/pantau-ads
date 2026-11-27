@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Client Growth Portal — Real-Time Ads & SEO Dashboard</title>
+  <title>PantauAds — Transparansi Real-Time Google Ads, Meta Ads & SEO</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -16,7 +16,6 @@
 
   <!-- KONFIGURASI API GOOGLE APPS SCRIPT -->
   <script>
-    // Ganti URL di bawah ini dengan Web App URL (/exec) dari Code.gs Anda
     const API_URL = "https://script.google.com/macros/s/AKfycbwLfhuUKDLYT02r8ZkBTYs1kBAbeHaTtiz7SZpwt0exUDZrmMSlQ5U1VESUk5NX5lml/exec";
   </script>
 
@@ -27,7 +26,7 @@
         <div class="w-14 h-14 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4 shadow-lg shadow-blue-600/30">
           <i class="fas fa-chart-line"></i>
         </div>
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Client Growth Portal</h1>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">PantauAds Portal</h1>
         <p class="text-xs text-slate-500 mt-1">Transparansi Real-Time Google Ads, Meta Ads & SEO</p>
       </div>
 
@@ -81,8 +80,11 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 sm:gap-3">
           <span id="nav-last-update" class="hidden md:inline-block text-[11px] text-slate-400">Update: -</span>
+          <button onclick="refreshDashboard()" id="btn-refresh" class="text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-xl transition">
+            <i class="fas fa-sync-alt mr-1"></i> Segarkan
+          </button>
           <button onclick="logout()" class="text-xs font-bold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3.5 py-2 rounded-xl transition">
             <i class="fas fa-sign-out-alt mr-1"></i> Keluar
           </button>
@@ -199,43 +201,85 @@
       return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
     }
 
-    // Handle Form Login
-    document.getElementById('login-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const clientId = document.getElementById('input-client-id').value.trim().toUpperCase();
-      const pin = document.getElementById('input-pin').value.trim();
+    // Auto-Login saat halaman dimuat ulang / di-refresh
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedId = localStorage.getItem('pantauads_id');
+      const savedPin = localStorage.getItem('pantauads_pin');
+      if (savedId && savedPin && API_URL && !API_URL.includes("MASUKKAN_URL")) {
+        fetchClientData(savedId, savedPin, true);
+      }
+    });
+
+    // Fungsi penarik data dari Google Sheets
+    async function fetchClientData(clientId, pin, isSilent = false) {
       const errorBox = document.getElementById('login-error');
       const btn = document.getElementById('btn-login');
+      const btnRefresh = document.getElementById('btn-refresh');
 
-      errorBox.classList.add('hidden');
-
-      if (!API_URL || API_URL.includes("MASUKKAN_URL")) {
-        errorBox.innerText = "URL Web App Code.gs belum diisi di index.html. Gunakan tombol Simulasi Demo di bawah untuk melihat preview.";
-        errorBox.classList.remove('hidden');
-        return;
+      if (!isSilent) {
+        errorBox.classList.add('hidden');
+        btn.disabled = true;
+        btn.innerText = "Memverifikasi...";
+      } else if (btnRefresh) {
+        btnRefresh.innerHTML = `<i class="fas fa-sync-alt fa-spin mr-1"></i> Memuat...`;
       }
 
-      btn.disabled = true;
-      btn.innerText = "Memverifikasi...";
-
       try {
-        const res = await fetch(`${API_URL}?id=${encodeURIComponent(clientId)}&pin=${encodeURIComponent(pin)}`);
+        // Tambahkan timestamp (_t) agar browser tidak menyimpan cache lama saat Segarkan ditekan
+        const url = `${API_URL}?id=${encodeURIComponent(clientId)}&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`;
+        const res = await fetch(url);
         const data = await res.json();
 
         if (data.status === "success") {
+          localStorage.setItem('pantauads_id', clientId);
+          localStorage.setItem('pantauads_pin', pin);
           renderDashboard(data);
         } else {
+          localStorage.removeItem('pantauads_id');
+          localStorage.removeItem('pantauads_pin');
+          document.getElementById('dashboard-screen').classList.add('hidden');
+          document.getElementById('login-screen').classList.remove('hidden');
           errorBox.innerText = data.message || "ID Klien atau PIN tidak sesuai.";
           errorBox.classList.remove('hidden');
         }
       } catch (err) {
-        errorBox.innerText = "Gagal terhubung ke server database. Pastikan Web App GAS sudah di-deploy dengan akses 'Anyone'.";
-        errorBox.classList.remove('hidden');
+        if (!isSilent) {
+          errorBox.innerText = "Gagal terhubung ke server database. Pastikan Web App GAS sudah di-deploy dengan akses 'Anyone'.";
+          errorBox.classList.remove('hidden');
+        }
       } finally {
         btn.disabled = false;
         btn.innerText = "Masuk ke Dasbor";
+        if (btnRefresh) {
+          btnRefresh.innerHTML = `<i class="fas fa-sync-alt mr-1"></i> Segarkan`;
+        }
       }
+    }
+
+    // Handle Form Login
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const clientId = document.getElementById('input-client-id').value.trim().toUpperCase();
+      const pin = document.getElementById('input-pin').value.trim();
+
+      if (!API_URL || API_URL.includes("MASUKKAN_URL")) {
+        const errorBox = document.getElementById('login-error');
+        errorBox.innerText = "URL Web App Code.gs belum diisi di index.html.";
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      fetchClientData(clientId, pin, false);
     });
+
+    // Tombol Segarkan Data Tanpa Logout
+    function refreshDashboard() {
+      const savedId = localStorage.getItem('pantauads_id');
+      const savedPin = localStorage.getItem('pantauads_pin');
+      if (savedId && savedPin) {
+        fetchClientData(savedId, savedPin, true);
+      }
+    }
 
     // Data Simulasi Demo (Untuk Preview Langsung)
     function loadDemoData() {
@@ -376,6 +420,8 @@
     }
 
     function logout() {
+      localStorage.removeItem('pantauads_id');
+      localStorage.removeItem('pantauads_pin');
       document.getElementById('dashboard-screen').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
       document.getElementById('login-form').reset();
