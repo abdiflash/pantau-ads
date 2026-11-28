@@ -76,7 +76,7 @@
                 type="text"
                 id="input-client-id"
                 required
-                autocomplete="username"
+                autocomplete="off"
                 placeholder="Masukkan ID Klien Anda"
                 class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition"
               >
@@ -96,7 +96,7 @@
                 id="input-pin"
                 required
                 inputmode="numeric"
-                autocomplete="current-password"
+                autocomplete="off"
                 placeholder="••••"
                 class="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition"
               >
@@ -586,14 +586,19 @@
       lucide.createIcons();
     }
 
-    // Auto-Login jika sesi tersimpan di browser klien
+    // Sesi aktif disimpan di memori halaman saja (tanpa auto-login dari storage)
+    let activeSessionId = "";
+    let activeSessionPin = "";
+
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      const savedId = localStorage.getItem('pantauads_id');
-      const savedPin = localStorage.getItem('pantauads_pin');
-      if (savedId && savedPin && API_URL && !API_URL.includes("MASUKKAN_URL")) {
-        fetchClientData(savedId, savedPin, true, false);
-      }
+      // Bersihkan sisa sesi lama jika ada agar selalu wajib login saat halaman baru dibuka
+      try {
+        localStorage.removeItem('pantauads_id');
+        localStorage.removeItem('pantauads_pin');
+        sessionStorage.removeItem('pantauads_id');
+        sessionStorage.removeItem('pantauads_pin');
+      } catch (e) {}
     });
 
     // Penarik Data dari Google Apps Script (doGet)
@@ -619,8 +624,8 @@
         const data = await res.json();
 
         if (data.status === "success") {
-          localStorage.setItem('pantauads_id', clientId);
-          localStorage.setItem('pantauads_pin', pin);
+          activeSessionId = clientId;
+          activeSessionPin = pin;
           currentPayload = data;
           renderDashboard(data);
           if (isSilent && !forceSync) {
@@ -629,8 +634,8 @@
             showToast("Data terbaru berhasil disinkronkan.", "success");
           }
         } else {
-          localStorage.removeItem('pantauads_id');
-          localStorage.removeItem('pantauads_pin');
+          activeSessionId = "";
+          activeSessionPin = "";
           document.getElementById('dashboard-screen').classList.add('hidden');
           document.getElementById('login-screen').classList.remove('hidden');
           errorBox.innerText = data.message || "ID Klien atau PIN akses tidak sesuai.";
@@ -665,10 +670,8 @@
 
     // Tombol Segarkan Data
     function refreshDashboard(forceSync = false) {
-      const savedId = localStorage.getItem('pantauads_id');
-      const savedPin = localStorage.getItem('pantauads_pin');
-      if (savedId && savedPin) {
-        fetchClientData(savedId, savedPin, true, forceSync);
+      if (activeSessionId && activeSessionPin) {
+        fetchClientData(activeSessionId, activeSessionPin, true, forceSync);
       }
     }
 
@@ -969,8 +972,8 @@
 
     // Update Status Prospek ke Google Sheets via GAS doPost
     async function updateLeadStatusRemote(leadId, newStatus) {
-      const savedId = localStorage.getItem('pantauads_id');
-      const savedPin = localStorage.getItem('pantauads_pin');
+      const savedId = activeSessionId;
+      const savedPin = activeSessionPin;
       if (!savedId || !savedPin || !leadId) return;
 
       // Optimistic UI update
@@ -1126,8 +1129,8 @@
     }
 
     function logout() {
-      localStorage.removeItem('pantauads_id');
-      localStorage.removeItem('pantauads_pin');
+      activeSessionId = "";
+      activeSessionPin = "";
       currentPayload = null;
       document.getElementById('dashboard-screen').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
