@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PantauAds Portal — EduEasy Digital Agency</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      section { break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- KONFIGURASI API GOOGLE APPS SCRIPT (PRODUCTION) -->
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwLfhuUKDLYT02r8ZkBTYs1kBAbeHaTtiz7SZpwt0exUDZrmMSlQ5U1VESUk5NX5lml/exec";
+  </script>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none sm:max-w-sm no-print"></div>
+
+  <!-- ========================================================= -->
+  <!-- 1. LAYAR LOGIN KLIEN (PRODUCTION ONLY — TANPA DEMO)       -->
+  <!-- ========================================================= -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center px-4 py-10 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950">
+    <div class="w-full max-w-md">
+      <!-- Brand Header -->
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white rounded-2xl flex items-center justify-center text-2xl font-extrabold mx-auto mb-3.5 shadow-xl shadow-indigo-600/30 border border-indigo-400/30">
+          P
+        </div>
+        <h1 class="text-2xl font-extrabold text-white tracking-tight">PantauAds Portal</h1>
+        <p class="text-xs text-slate-400 mt-1">Transparansi Real-Time Meta Ads, GA4, GSC &amp; Leads</p>
+      </div>
+
+      <!-- Login Card -->
+      <div class="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-slate-100">
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="input-client-id" class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
+              ID Klien
+            </label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i data-lucide="badge-check" class="w-4 h-4"></i>
+              </span>
+              <input
+                type="text"
+                id="input-client-id"
+                required
+                autocomplete="off"
+                placeholder="Masukkan ID Klien Anda"
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition"
+              >
+            </div>
+          </div>
+
+          <div>
+            <label for="input-pin" class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
+              PIN Akses
+            </label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+              </span>
+              <input
+                type="password"
+                id="input-pin"
+                required
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="••••"
+                class="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition"
+              >
+              <button
+                type="button"
+                onclick="togglePinVisibility()"
+                aria-label="Tampilkan atau sembunyikan PIN"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <i id="pin-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold text-center"></div>
+
+          <button
+            type="submit"
+            id="btn-login"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/25 transition text-sm flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Masuk ke Dasbor Klien</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <!-- Help & Security Footer inside Card -->
+        <div class="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Koneksi Terenkripsi</span>
+          </span>
+          <a
+            href="https://wa.me/6282113866890?text=Halo%20Admin%20EduEasy%20Digital%20Agency%2C%20saya%20membutuhkan%20bantuan%20akses%20login%20Portal%20PantauAds."
+            target="_blank"
+            rel="noopener"
+            class="font-bold text-indigo-600 hover:underline inline-flex items-center gap-1"
+          >
+            <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+            <span>Bantuan Akses</span>
+          </a>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-slate-400 mt-5">
+        Powered by <strong class="text-slate-200">EduEasy Digital Agency</strong> • Partner ID: <span class="font-mono">858200411470371</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. LAYAR DASBOR UTAMA (TERHUBUNG REAL-TIME KE GAS)        -->
+  <!-- ========================================================= -->
+  <div id="dashboard-screen" class="hidden flex-1 flex flex-col">
+
+    <!-- Top Navbar -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+        <div class="py-2.5 sm:py-3 flex items-center justify-between gap-3">
+          <!-- Client Brand Info -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center font-extrabold text-base text-white border border-indigo-400/30 shrink-0">
+              P
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 id="nav-client-name" class="font-extrabold text-white text-sm sm:text-base truncate leading-none">Nama Klien</h2>
+                <span id="nav-paket-badge" class="bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase shrink-0">STARTER</span>
+              </div>
+              <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-400 truncate">
+                <span id="nav-category" class="text-slate-300 font-semibold">Bisnis</span>
+                <span>•</span>
+                <span id="nav-website" class="font-mono truncate">website.com</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Header Actions -->
+          <div class="flex items-center gap-1.5 sm:gap-2 no-print shrink-0">
+            <span id="nav-last-update" class="hidden xl:inline-block text-[11px] text-slate-400 mr-1">Update: -</span>
+            <button onclick="window.print()" title="Cetak atau Simpan PDF" class="text-xs font-bold text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-rose-400"></i>
+              <span class="hidden sm:inline">Laporan PDF</span>
+            </button>
+            <button onclick="refreshDashboard(false)" id="btn-refresh" title="Segarkan Data dari Database" class="text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 px-2.5 sm:px-3 py-2 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Segarkan</span>
+            </button>
+            <button onclick="logout()" title="Keluar dari Akun" class="text-xs font-bold text-slate-300 hover:text-rose-300 bg-slate-800 hover:bg-rose-950/60 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Keluar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav aria-label="Navigasi Portal" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar -mb-px no-print">
+          <button id="nav-tab-dashboard" onclick="switchPrimaryTab('dashboard')" class="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold border-b-2 border-indigo-400 text-white whitespace-nowrap transition cursor-pointer">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span>Dasbor &amp; Buku Tamu</span>
+          </button>
+          <button id="nav-tab-pillars" onclick="switchPrimaryTab('pillars')" class="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition cursor-pointer">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            <span>Arsitektur 4 Pilar</span>
+          </button>
+          <button id="nav-tab-sop" onclick="switchPrimaryTab('sop')" class="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition cursor-pointer">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>SOP Akses Partner</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
+
+      <!-- ======================================================= -->
+      <!-- VIEW 1: DASBOR UTAMA & BUKU TAMU                        -->
+      <!-- ======================================================= -->
+      <div id="view-dashboard" class="space-y-4">
+
+        <!-- BARIS 1: PANEL PROTEKSI BUDGET ANTI-BONCOS -->
+        <section class="bg-white rounded-2xl shadow-2xs border border-slate-200/90 p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-wide">
+                  Sistem Pengaman Budget Iklan (Anti-Boncos)
+                </h3>
+              </div>
+              <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                Kampanye otomatis dijeda sementara jika pemakaian mencapai 98% dari batas plafon bulanan.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <span class="text-xs text-slate-500 font-semibold">Status Iklan:</span>
+              <span id="status-iklan-badge" class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full">ACTIVE</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs sm:text-sm font-bold">
+              <span class="text-slate-600">Terpakai: <span id="budget-used-text" class="text-slate-900">Rp 0</span></span>
+              <span class="text-slate-600">Batas Maksimal: <span id="budget-max-text" class="text-indigo-600">Rp 0</span></span>
+            </div>
+            <div class="w-full bg-slate-100 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-200">
+              <div id="budget-progress-bar" style="width: 0%" class="bg-emerald-500 h-full rounded-full transition-all duration-700"></div>
+            </div>
+            <div class="flex justify-between text-[11px] font-semibold text-slate-500">
+              <span id="budget-percent-text">0% terpakai</span>
+              <span>Sisa Saldo Aman: <strong id="budget-remaining-text" class="text-emerald-600">Rp 0</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- BARIS 2: 4 KARTU KPI RINGKAS (4 PILAR) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+          <!-- KPI 1: Pengunjung LP (GA4) -->
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-slate-500 mb-1.5">
+              <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">Pengunjung LP (GA4)</span>
+              <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="users" class="w-3.5 h-3.5"></i></span>
+            </div>
+            <div id="metric-ga4-visits" class="text-xl sm:text-2xl font-extrabold text-slate-900">0</div>
+            <p id="metric-clicks-sub" class="text-[11px] text-slate-500 mt-1 truncate">0 klik dari 0 tayangan iklan</p>
+          </div>
+
+          <!-- KPI 2: Prospek / Leads Masuk (Meta Pixel & Form) -->
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-emerald-700 mb-1.5">
+              <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">Konversi / Leads</span>
+              <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="user-check" class="w-3.5 h-3.5"></i></span>
+            </div>
+            <div id="metric-leads" class="text-xl sm:text-2xl font-extrabold text-emerald-600">0</div>
+            <p id="metric-cvr" class="text-[11px] text-slate-500 mt-1 truncate">Rasio konversi: 0%</p>
+          </div>
+
+          <!-- KPI 3: Biaya per Lead (CPL) -->
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-slate-500 mb-1.5">
+              <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">Biaya / Lead (CPL)</span>
+              <span class="p-1.5 rounded-lg bg-slate-100 text-slate-700"><i data-lucide="wallet" class="w-3.5 h-3.5"></i></span>
+            </div>
+            <div id="metric-cpl" class="text-lg sm:text-2xl font-extrabold text-slate-900">Rp 0</div>
+            <p id="metric-reach" class="text-[11px] text-slate-500 mt-1 truncate">Jangkauan: 0 orang</p>
+          </div>
+
+          <!-- KPI 4: Klik Organik SEO (GSC) -->
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-slate-500 mb-1.5">
+              <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">Klik Organik (GSC)</span>
+              <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="search" class="w-3.5 h-3.5"></i></span>
+            </div>
+            <div id="metric-seo-clicks" class="text-xl sm:text-2xl font-extrabold text-indigo-600">0</div>
+            <p id="metric-seo-pos" class="text-[11px] text-slate-500 mt-1 truncate">Posisi rata-rata Google: -</p>
+          </div>
+        </section>
+
+        <!-- BARIS 3: TATA LETAK 2 KOLOM SEJAJAR (GRAFIK & CAMPAIGN DI KIRI | PILL WORKSPACE DI KANAN) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+          <!-- KOLOM KIRI (5/12): GRAFIK SEO + KAMPANYE / KATALOG AKTIF -->
+          <div class="lg:col-span-5 flex flex-col gap-4">
+            <!-- Grafik Pertumbuhan Organik GSC -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Pertumbuhan Pencarian Organik (GSC)</h3>
+                  <p class="text-[11px] text-slate-500">Klik gratis dari pencarian Google</p>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">Google Search</span>
+              </div>
+              <div class="relative h-44 w-full">
+                <canvas id="seoChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Rincian Kampanye / Katalog / Event Aktif -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs flex-1">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Kampanye &amp; Landing Page Aktif</h3>
+                  <p class="text-[11px] text-slate-500">Sumber pendaftar / pesanan masuk</p>
+                </div>
+                <span id="active-campaigns-count" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full">0 Aktif</span>
+              </div>
+              <div id="campaigns-list-container" class="space-y-2.5 max-h-56 overflow-y-auto pr-0.5">
+                <!-- Diisi otomatis dari sheet Daftar_Campaign_LP -->
+              </div>
+            </div>
+          </div>
+
+          <!-- KOLOM KANAN (7/12): PILL SWITCHER (BUKU TAMU LEADS | SARAN & PROYEKSI | PROGRES SEO) -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col overflow-hidden">
+
+            <!-- Top Pill Switcher Bar -->
+            <div class="px-3.5 sm:px-4 py-3 bg-slate-50/90 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 no-print">
+              <div role="tablist" class="inline-flex p-1 rounded-xl bg-slate-200/80 border border-slate-300/60 w-full sm:w-auto overflow-x-auto no-scrollbar">
+                <button id="pill-tab-leads" onclick="switchWorkspaceTab('leads')" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shadow-2xs whitespace-nowrap transition cursor-pointer">
+                  <i data-lucide="book-user" class="w-3.5 h-3.5"></i>
+                  <span>Buku Tamu / Leads</span>
+                  <span id="badge-leads-count" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white">0</span>
+                </button>
+                <button id="pill-tab-strategy" onclick="switchWorkspaceTab('strategy')" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 whitespace-nowrap transition cursor-pointer">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                  <span>Saran &amp; Proyeksi</span>
+                </button>
+                <button id="pill-tab-checklist" onclick="switchWorkspaceTab('checklist')" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 whitespace-nowrap transition cursor-pointer">
+                  <i data-lucide="check-square" class="w-3.5 h-3.5 text-indigo-500"></i>
+                  <span>Progres Teknis</span>
+                </button>
+              </div>
+
+              <!-- Export CSV Button (Hanya tampil pada tab Buku Tamu) -->
+              <button id="btn-export-csv" onclick="exportLeadsCSV()" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition cursor-pointer shrink-0">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>Export CSV</span>
+              </button>
+            </div>
+
+            <!-- PANEL A: BUKU TAMU / LEADS (REAL-TIME DARI GOOGLE SHEETS) -->
+            <div id="panel-leads" class="flex-1 flex flex-col">
+              <!-- Search & Status Filter -->
+              <div class="px-3.5 sm:px-4 py-2.5 bg-white border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="lead-search-input" type="text" oninput="renderLeads()" placeholder="Cari nama, kebutuhan, atau nomor WA..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:bg-white focus:border-indigo-600">
+                </div>
+                <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  <button onclick="setLeadFilter('ALL')" data-status="ALL" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white cursor-pointer shrink-0">Semua</button>
+                  <button onclick="setLeadFilter('Baru')" data-status="Baru" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer shrink-0">Baru</button>
+                  <button onclick="setLeadFilter('Dihubungi')" data-status="Dihubungi" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer shrink-0">Dihubungi</button>
+                  <button onclick="setLeadFilter('Closing')" data-status="Closing" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer shrink-0">Closing</button>
+                </div>
+              </div>
+
+              <!-- Desktop Table -->
+              <div class="hidden md:block overflow-x-auto max-h-[380px] overflow-y-auto flex-1">
+                <table class="w-full text-left border-collapse">
+                  <thead class="sticky top-0 bg-slate-50 z-10 border-b border-slate-200">
+                    <tr class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                      <th class="py-2.5 px-4">Calon Pembeli / Pendaftar</th>
+                      <th class="py-2.5 px-3">Kebutuhan / Produk</th>
+                      <th class="py-2.5 px-3">Sumber</th>
+                      <th class="py-2.5 px-3">Status</th>
+                      <th class="py-2.5 px-4 text-right no-print">Tindak Lanjut</th>
+                    </tr>
+                  </thead>
+                  <tbody id="leads-desktop-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+              </div>
+
+              <!-- Mobile Touch Cards -->
+              <div id="leads-mobile-list" class="md:hidden p-3 space-y-2.5 max-h-[420px] overflow-y-auto flex-1 bg-slate-50/50"></div>
+
+              <!-- Empty State -->
+              <div id="leads-empty-state" class="hidden py-12 px-4 text-center">
+                <p class="text-xs font-bold text-slate-600">Belum ada data prospek masuk pada filter ini.</p>
+                <p class="text-[11px] text-slate-400 mt-1">Setiap pengisian formulir atau klik WhatsApp di Landing Page akan otomatis tercatat di sini.</p>
+              </div>
+            </div>
+
+            <!-- PANEL B: SARAN STRATEGIS & PROYEKSI BUDGET -->
+            <div id="panel-strategy" class="hidden flex-1 p-4 space-y-3.5 max-h-[460px] overflow-y-auto">
+              <!-- Speed to Lead Alert -->
+              <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold uppercase">Speed-to-Lead</span>
+                    <span id="strategy-new-count-label" class="text-xs font-extrabold text-amber-900">0 Prospek Baru</span>
+                  </div>
+                  <p id="strategy-speed-desc" class="text-xs text-slate-700 leading-relaxed">
+                    Hubungi prospek baru melalui WhatsApp dalam waktu kurang dari 15 menit untuk memaksimalkan tingkat closing.
+                  </p>
+                </div>
+                <button onclick="copyWaScript()" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shrink-0 cursor-pointer">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>Salin Skrip WA</span>
+                </button>
+              </div>
+
+              <!-- Analisa Evaluasi Kampanye -->
+              <div id="strategic-insight-box" class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 text-xs text-slate-700 leading-relaxed">
+                Memuat analisa performa...
+              </div>
+
+              <!-- 3 Opsi Proyeksi Budget Bulan Depan -->
+              <div>
+                <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider mb-2">Simulasi Proyeksi Budget Bulan Depan</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <span class="text-[10px] font-extrabold uppercase text-slate-500">Opsi 1 • Stabil</span>
+                    <div id="plan-1-budget" class="text-base font-extrabold text-slate-900 mt-0.5">Rp 0</div>
+                    <p class="text-[11px] text-slate-600 mt-1">Estimasi: <strong id="plan-1-leads" class="text-emerald-700">0 Leads</strong></p>
+                  </div>
+                  <div class="rounded-xl border-2 border-indigo-500 bg-indigo-50/40 p-3">
+                    <span class="text-[10px] font-extrabold uppercase text-indigo-700">Opsi 2 • Growth (+30%)</span>
+                    <div id="plan-2-budget" class="text-base font-extrabold text-indigo-950 mt-0.5">Rp 0</div>
+                    <p class="text-[11px] text-slate-700 mt-1">Estimasi: <strong id="plan-2-leads" class="text-emerald-700">0 Leads</strong></p>
+                  </div>
+                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <span class="text-[10px] font-extrabold uppercase text-amber-700">Opsi 3 • Scale (+50%)</span>
+                    <div id="plan-3-budget" class="text-base font-extrabold text-slate-900 mt-0.5">Rp 0</div>
+                    <p class="text-[11px] text-slate-600 mt-1">Estimasi: <strong id="plan-3-leads" class="text-emerald-700">0 Leads</strong></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PANEL C: PROGRES TEKNIS & ARTIKEL SEO -->
+            <div id="panel-checklist" class="hidden flex-1 p-4 space-y-2.5 max-h-[460px] overflow-y-auto">
+              <div id="checklist-container" class="space-y-2.5">
+                <!-- Diisi otomatis dari sheet Checklist_SEO -->
+              </div>
+            </div>
+
+          </div>
+        </section>
+      </div>
+
+      <!-- ======================================================= -->
+      <!-- VIEW 2: ARSITEKTUR 4 PILAR                              -->
+      <!-- ======================================================= -->
+      <div id="view-pillars" class="hidden">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-2xs space-y-4">
+          <div class="border-b border-slate-100 pb-4">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Sistem PantauAds</span>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900 mt-0.5">Arsitektur 4 Pilar: Ukur Setiap Rupiah Menjadi Pendaftar &amp; Pembeli</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex items-start gap-3.5">
+              <div class="p-2.5 rounded-xl bg-amber-500 text-white shrink-0"><i data-lucide="search" class="w-5 h-5"></i></div>
+              <div>
+                <span class="text-[10px] font-extrabold uppercase text-amber-700 bg-amber-100 px-2 py-0.5 rounded">Pilar 1 • Fondasi Organik</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">Papan Nama Toko (Google Search Console)</h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Menarik pengunjung gratis dari pencarian Google sebagai aset jangka panjang untuk merek, sekolah, toko bangunan, maupun jasa Anda.</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 flex items-start gap-3.5">
+              <div class="p-2.5 rounded-xl bg-indigo-600 text-white shrink-0"><i data-lucide="megaphone" class="w-5 h-5"></i></div>
+              <div>
+                <span class="text-[10px] font-extrabold uppercase text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">Pilar 2 • Promosi Berbayar</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">Brosur Promosi Digital (Meta Ads)</h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Menjangkau calon pembeli dan pendaftar potensial secara tertarget dan mengarahkan mereka ke halaman penawaran khusus.</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-purple-200/80 bg-purple-50/40 p-4 flex items-start gap-3.5">
+              <div class="p-2.5 rounded-xl bg-purple-600 text-white shrink-0"><i data-lucide="radar" class="w-5 h-5"></i></div>
+              <div>
+                <span class="text-[10px] font-extrabold uppercase text-purple-700 bg-purple-100 px-2 py-0.5 rounded">Pilar 3 • Pintu Masuk &amp; Sensor</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">Landing Page Khusus + GA4 &amp; Meta Pixel</h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">GA4 menghitung seluruh pengunjung masuk, sementara Meta Pixel merekam minat pendaftar maupun klik tombol pemesanan WhatsApp.</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4 flex items-start gap-3.5">
+              <div class="p-2.5 rounded-xl bg-emerald-600 text-white shrink-0"><i data-lucide="clipboard-check" class="w-5 h-5"></i></div>
+              <div>
+                <span class="text-[10px] font-extrabold uppercase text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Pilar 4 • Hasil Akhir</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">Buku Tamu &amp; Dasbor Portal (Leads)</h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Data nama, nomor WhatsApp, dan kebutuhan prospek riil diringkas otomatis dalam satu layar 24/7.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================= -->
+      <!-- VIEW 3: SOP AKSES PARTNER TANPA KATA SANDI              -->
+      <!-- ======================================================= -->
+      <div id="view-sop" class="hidden">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-2xs space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">Keamanan Aset Klien</span>
+              <h2 class="text-base sm:text-xl font-extrabold text-slate-900 mt-1.5">SOP Penautan Aset Tanpa Berbagi Kata Sandi</h2>
+              <p class="text-xs text-slate-600 mt-1">Klien tetap menjadi pemilik penuh Halaman Facebook, Akun Instagram, dan Akun Iklan.</p>
+            </div>
+            <div class="bg-slate-900 text-white rounded-2xl px-4 py-3 flex items-center justify-between gap-4 shrink-0">
+              <div>
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">Partner Business Portfolio ID</span>
+                <code class="text-base font-extrabold font-mono text-indigo-300">858200411470371</code>
+              </div>
+              <button onclick="copyBusinessId()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer">
+                Salin ID
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span class="inline-flex w-6 h-6 rounded-lg bg-slate-900 text-white font-extrabold items-center justify-center mb-2">1</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mb-1">Buka Meta Business Settings</h3>
+              <p class="text-slate-600 leading-relaxed">Masuk ke <strong>business.facebook.com/settings</strong> &rarr; pilih menu <strong>Users &rarr; Partners</strong> &rarr; klik <strong>Add</strong>.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span class="inline-flex w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold items-center justify-center mb-2">2</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mb-1">Masukkan ID 858200411470371</h3>
+              <p class="text-slate-600 leading-relaxed">Tempelkan ID Portofolio <strong>EduEasy Digital Agency</strong> (<code class="font-mono font-bold">858200411470371</code>) lalu klik <strong>Next</strong>.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span class="inline-flex w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold items-center justify-center mb-2">3</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mb-1">Pilih Aset &amp; Selesai</h3>
+              <p class="text-slate-600 leading-relaxed">Pilih Halaman, Instagram, dan Akun Iklan yang akan dikelola. Saldo iklan dibayarkan langsung oleh klien ke Meta.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 mt-auto">
+      <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-slate-500">
+        <div>&copy; 2026 <strong class="text-slate-800">EduEasy Digital Agency</strong> • Portal Transparansi Iklan <strong>PantauAds</strong></div>
+        <div>Partner Portfolio ID: <strong class="font-mono text-slate-700">858200411470371</strong></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCRIPT UTAMA APLIKASI (PRODUCTION GAS CONNECTOR)           -->
+  <!-- ========================================================= -->
+  <script>
+    let seoChartInstance = null;
+    let currentPayload = null;
+    let activeLeadStatusFilter = 'ALL';
+
+    function formatRupiah(num) {
+      return 'Rp ' + Math.round(Number(num || 0)).toLocaleString('id-ID');
+    }
+
+    function togglePinVisibility() {
+      const input = document.getElementById('input-pin');
+      const icon = document.getElementById('pin-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    // Sesi aktif disimpan di memori halaman saja (tanpa auto-login dari storage)
+    let activeSessionId = "";
+    let activeSessionPin = "";
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      // Bersihkan sisa sesi lama jika ada agar selalu wajib login saat halaman baru dibuka
+      try {
+        localStorage.removeItem('pantauads_id');
+        localStorage.removeItem('pantauads_pin');
+        sessionStorage.removeItem('pantauads_id');
+        sessionStorage.removeItem('pantauads_pin');
+      } catch (e) {}
+    });
+
+    // Penarik Data dari Google Apps Script (doGet)
+    async function fetchClientData(clientId, pin, isSilent = false, forceSync = false) {
+      const errorBox = document.getElementById('login-error');
+      const btn = document.getElementById('btn-login');
+      const btnRefresh = document.getElementById('btn-refresh');
+
+      if (!isSilent) {
+        errorBox.classList.add('hidden');
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memverifikasi Akun...</span>`;
+        lucide.createIcons();
+      } else if (btnRefresh) {
+        btnRefresh.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin"></i><span class="hidden sm:inline">Memuat...</span>`;
+        lucide.createIcons();
+      }
+
+      try {
+        const syncParam = forceSync ? "&forceSync=true" : "";
+        const url = `${API_URL}?id=${encodeURIComponent(clientId)}&pin=${encodeURIComponent(pin)}${syncParam}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === "success") {
+          activeSessionId = clientId;
+          activeSessionPin = pin;
+          currentPayload = data;
+          renderDashboard(data);
+          if (isSilent && !forceSync) {
+            // Sesi dipulihkan
+          } else if (isSilent) {
+            showToast("Data terbaru berhasil disinkronkan.", "success");
+          }
+        } else {
+          activeSessionId = "";
+          activeSessionPin = "";
+          document.getElementById('dashboard-screen').classList.add('hidden');
+          document.getElementById('login-screen').classList.remove('hidden');
+          errorBox.innerText = data.message || "ID Klien atau PIN akses tidak sesuai.";
+          errorBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (!isSilent) {
+          errorBox.innerText = "Gagal terhubung ke server database. Periksa koneksi internet Anda atau hubungi admin.";
+          errorBox.classList.remove('hidden');
+        } else {
+          showToast("Gagal menyegarkan data dari server.", "info");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>Masuk ke Dasbor Klien</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+        if (btnRefresh) {
+          btnRefresh.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Segarkan</span>`;
+        }
+        lucide.createIcons();
+      }
+    }
+
+    // Submit Form Login
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const clientId = document.getElementById('input-client-id').value.trim().toUpperCase();
+      const pin = document.getElementById('input-pin').value.trim();
+
+      if (!clientId || !pin) return;
+      fetchClientData(clientId, pin, false, false);
+    });
+
+    // Tombol Segarkan Data
+    function refreshDashboard(forceSync = false) {
+      if (activeSessionId && activeSessionPin) {
+        fetchClientData(activeSessionId, activeSessionPin, true, forceSync);
+      }
+    }
+
+    // Render Seluruh Komponen Dasbor
+    function renderDashboard(data) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('dashboard-screen').classList.remove('hidden');
+
+      const profile = data.profile || {};
+      const ads = data.adsSummary || {};
+
+      // 1. Header Profil
+      document.getElementById('nav-client-name').innerText = profile.name || "Klien PantauAds";
+      document.getElementById('nav-paket-badge').innerText = profile.paket || "STARTER";
+      document.getElementById('nav-category').innerText = profile.category || "Bisnis & Layanan";
+      document.getElementById('nav-website').innerText = profile.website || "-";
+      document.getElementById('nav-last-update').innerText = `Update: ${ads.Last_Update || '-'}`;
+
+      // 2. Panel Proteksi Budget Anti-Boncos
+      const used = Number(ads.Spend_Bulan_Ini) || 0;
+      const max = Number(profile.budgetMax) || 1;
+      const remaining = Math.max(0, max - used);
+      const percent = Math.min(100, Math.round((used / max) * 100));
+
+      document.getElementById('budget-used-text').innerText = formatRupiah(used);
+      document.getElementById('budget-max-text').innerText = formatRupiah(max);
+      document.getElementById('budget-remaining-text').innerText = formatRupiah(remaining);
+      document.getElementById('budget-percent-text').innerText = `${percent}% terpakai`;
+
+      const bar = document.getElementById('budget-progress-bar');
+      bar.style.width = `${percent}%`;
+      bar.className = "h-full rounded-full transition-all duration-700 " +
+        (percent >= 90 ? "bg-rose-500" : percent >= 75 ? "bg-amber-500" : "bg-emerald-500");
+
+      const statusBadge = document.getElementById('status-iklan-badge');
+      const statusDot = document.getElementById('status-dot');
+      const isPaused = String(profile.statusIklan || "").toUpperCase() === "PAUSED";
+      statusBadge.innerText = isPaused ? "PAUSED" : "ACTIVE";
+      statusBadge.className = isPaused
+        ? "bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full"
+        : "bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full";
+      statusDot.className = isPaused
+        ? "w-2.5 h-2.5 rounded-full bg-rose-500"
+        : "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+
+      // 3. 4 Kartu KPI (Mendukung Skema Kolom Baru & Lama)
+      const clicks = Number(ads.Klik_Meta ?? ads.Klik) || 0;
+      const impressions = Number(ads.Impresi_Meta ?? ads.Impresi) || 0;
+      const reach = Number(ads.Jangkauan_Reach) || 0;
+      const leads = Number(ads.Meta_Pixel_Leads ?? ads.Konversi_Leads) || 0;
+      const ga4Visits = Number(ads.Total_Pengunjung_GA4) || clicks;
+      const cpl = leads > 0 ? Math.round(used / leads) : 0;
+      const cvr = ga4Visits > 0 ? ((leads / ga4Visits) * 100).toFixed(1) : "0.0";
+
+      document.getElementById('metric-ga4-visits').innerText = ga4Visits.toLocaleString('id-ID');
+      document.getElementById('metric-clicks-sub').innerText = `${clicks.toLocaleString('id-ID')} klik dari ${impressions.toLocaleString('id-ID')} tayangan`;
+      document.getElementById('metric-leads').innerText = leads.toLocaleString('id-ID');
+      document.getElementById('metric-cvr').innerText = `Rasio konversi pengunjung: ${cvr}%`;
+      document.getElementById('metric-cpl').innerText = formatRupiah(cpl);
+      document.getElementById('metric-reach').innerText = reach > 0 ? `Jangkauan: ${reach.toLocaleString('id-ID')} orang` : "Rata-rata biaya per prospek";
+
+      const seoHistory = data.seoHistory || [];
+      const latestSeo = seoHistory.length > 0 ? seoHistory[seoHistory.length - 1] : null;
+      document.getElementById('metric-seo-clicks').innerText = latestSeo ? Number(latestSeo.Klik_Organik || 0).toLocaleString('id-ID') : "0";
+      document.getElementById('metric-seo-pos').innerText = latestSeo ? `Posisi rata-rata Google: #${latestSeo.Posisi_Rata2}` : "Menunggu indeks Search Console";
+
+      // 4. Grafik SEO (GSC)
+      const labels = seoHistory.map(item => item.Tanggal);
+      const seoClicksData = seoHistory.map(item => Number(item.Klik_Organik) || 0);
+      const ctx = document.getElementById('seoChart').getContext('2d');
+      if (seoChartInstance) seoChartInstance.destroy();
+      seoChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels.length ? labels : ['Belum ada data'],
+          datasets: [{
+            label: 'Klik Organik Google',
+            data: seoClicksData.length ? seoClicksData : [0],
+            borderColor: '#4F46E5',
+            backgroundColor: 'rgba(79, 70, 229, 0.1)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            pointBackgroundColor: '#4F46E5',
+            pointRadius: 3.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      // 5. Kampanye / Katalog / Event Aktif
+      const campaigns = data.activeCampaigns || data.activeEvents || [];
+      document.getElementById('active-campaigns-count').innerText = `${campaigns.length} Aktif`;
+      const campContainer = document.getElementById('campaigns-list-container');
+
+      if (campaigns.length === 0) {
+        campContainer.innerHTML = `<p class="text-xs text-slate-400 italic py-4 text-center">Belum ada kampanye aktif terdaftar.</p>`;
+      } else {
+        campContainer.innerHTML = campaigns.map(c => {
+          const title = c.Nama_Campaign_LP || c.Nama_Event || "-";
+          const cat = c.Kategori_Offer || c.Status_Event || "AKTIF";
+          const cLeads = Number(c.Total_Leads) || 0;
+          const sheetId = c.ID_Sheet_Leads || c.ID_Sheet_Pendaftar || "";
+          const sheetUrl = sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}/edit` : "";
+
+          return `
+            <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${title}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">${cat} • <strong class="text-emerald-700">${cLeads} Leads</strong></div>
+              </div>
+              ${sheetUrl
+                ? `<a href="${sheetUrl}" target="_blank" rel="noopener" class="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0 transition">
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                    <span>Sheet</span>
+                  </a>`
+                : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0">AKTIF</span>`
+              }
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 6. Buku Tamu / Leads
+      renderLeads();
+
+      // 7. Saran Strategis & Proyeksi Budget
+      const leadsList = data.leadsList || [];
+      const newCount = leadsList.filter(l => String(l.Status_FollowUp || "Baru").toLowerCase() === "baru").length;
+      document.getElementById('strategy-new-count-label').innerText = `${newCount} Prospek "Baru" Menunggu`;
+      document.getElementById('strategy-speed-desc').innerHTML = newCount > 0
+        ? `Segera hubungi <strong>${newCount} prospek berstatus "Baru"</strong> melalui WhatsApp dalam waktu <strong>&lt; 15 menit</strong> untuk memaksimalkan tingkat closing.`
+        : `Seluruh prospek baru sudah ditindaklanjuti. Gunakan skrip sapaan berikut saat prospek berikutnya masuk.`;
+
+      const baseBudget = max > 1 ? max : (used > 0 ? used : 3000000);
+      const effectiveCpl = cpl > 0 ? cpl : 25000;
+
+      let insightHtml = "";
+      if (leads === 0) {
+        insightHtml = `<strong>Fase Pengumpulan Data (Learning Phase):</strong> Sistem sedang merekam perilaku pengunjung Landing Page (GA4 &amp; Meta Pixel). Pertahankan batas budget <strong>${formatRupiah(baseBudget)}</strong> sambil tim agensi mengoptimalkan materi iklan.`;
+      } else if (percent >= 80) {
+        insightHtml = `<strong>Serapan Budget Optimal (${percent}%):</strong> Biaya rata-rata per prospek saat ini adalah <strong>${formatRupiah(cpl)}</strong> (konversi <strong>${cvr}%</strong>). Karena sisa saldo tinggal <strong>${formatRupiah(remaining)}</strong>, pertimbangkan opsi penambahan budget bulan depan (+30%) agar iklan tidak terhenti.`;
+      } else {
+        insightHtml = `<strong>Evaluasi Efisiensi Kampanye:</strong> Pemakaian dana <strong>${formatRupiah(used)}</strong> (${percent}% dari plafon) menghasilkan <strong>${leads} prospek</strong> dengan biaya <strong>${formatRupiah(cpl)}/lead</strong>.`;
+      }
+      document.getElementById('strategic-insight-box').innerHTML = insightHtml;
+
+      const p1 = baseBudget;
+      const p2 = Math.round(baseBudget * 1.3);
+      const p3 = Math.round(baseBudget * 1.5);
+
+      document.getElementById('plan-1-budget').innerText = formatRupiah(p1);
+      document.getElementById('plan-1-leads').innerText = `± ${Math.max(1, Math.round(p1 / effectiveCpl))} Leads`;
+      document.getElementById('plan-2-budget').innerText = formatRupiah(p2);
+      document.getElementById('plan-2-leads').innerText = `± ${Math.max(1, Math.round(p2 / effectiveCpl))} Leads`;
+      document.getElementById('plan-3-budget').innerText = formatRupiah(p3);
+      document.getElementById('plan-3-leads').innerText = `± ${Math.max(1, Math.round(p3 / effectiveCpl))} Leads`;
+
+      // 8. Checklist Progres Teknis & Artikel SEO
+      const checklist = data.seoChecklist || [];
+      const checklistEl = document.getElementById('checklist-container');
+      if (checklist.length === 0) {
+        checklistEl.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-6">Belum ada daftar tugas teknis yang ditambahkan.</p>`;
+      } else {
+        checklistEl.innerHTML = checklist.map(item => {
+          const isDone = String(item.Status || "").toLowerCase() === 'selesai';
+          return `
+            <div class="p-3 rounded-xl border ${isDone ? 'bg-slate-50 border-slate-200' : 'bg-amber-50/50 border-amber-200'} flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="${isDone ? 'check-circle-2' : 'clock'}" class="w-4 h-4 ${isDone ? 'text-emerald-600' : 'text-amber-500'} mt-0.5 shrink-0"></i>
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">${item.Kategori || 'Teknis'}</span>
+                  <p class="text-xs font-bold text-slate-800 leading-snug">${item.Tugas}</p>
+                </div>
+              </div>
+              ${item.Link_Bukti ? `<a href="${item.Link_Bukti}" target="_blank" rel="noopener" class="text-[11px] font-bold text-indigo-600 hover:underline shrink-0 no-print">Lihat</a>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    // Render Tabel & Kartu Mobile Buku Tamu / Leads
+    function renderLeads() {
+      const leads = (currentPayload && currentPayload.leadsList) ? currentPayload.leadsList : [];
+      const clientName = (currentPayload && currentPayload.profile) ? currentPayload.profile.name : "Kami";
+      const query = (document.getElementById('lead-search-input').value || "").toLowerCase().trim();
+
+      document.getElementById('badge-leads-count').innerText = leads.length;
+
+      const filtered = leads.filter(item => {
+        const nama = String(item.Nama_Prospek || "").toLowerCase();
+        const butuh = String(item.Kebutuhan_Produk || "").toLowerCase();
+        const wa = String(item.No_WhatsApp || "");
+        const status = String(item.Status_FollowUp || "Baru");
+
+        const matchText = nama.includes(query) || butuh.includes(query) || wa.includes(query);
+        const matchStatus = activeLeadStatusFilter === 'ALL' || status.toLowerCase() === activeLeadStatusFilter.toLowerCase();
+        return matchText && matchStatus;
+      });
+
+      const tbody = document.getElementById('leads-desktop-tbody');
+      const mobileList = document.getElementById('leads-mobile-list');
+      const emptyState = document.getElementById('leads-empty-state');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      // Desktop Rows
+      tbody.innerHTML = filtered.map(lead => {
+        const idLead = lead.ID_Lead || "";
+        const nama = lead.Nama_Prospek || "Calon Pelanggan";
+        const rawPhone = String(lead.No_WhatsApp || "").trim();
+        const displayPhone = formatPhoneDisplay(rawPhone, nama);
+        const need = lead.Kebutuhan_Produk || "-";
+        const source = lead.Sumber_Trafik || "Meta Ads";
+        const status = lead.Status_FollowUp || "Baru";
+        const waHref = buildWaUrl(displayPhone, nama, clientName, need);
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-2.5 px-4">
+              <div class="font-bold text-slate-900">${nama}</div>
+              <div class="text-[10px] font-mono text-slate-500">${displayPhone ? displayPhone + ' • ' : ''}${lead.Waktu_Masuk || ''}</div>
+            </td>
+            <td class="py-2.5 px-3 font-medium text-slate-700">${need}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-md ${source.includes('Meta') ? 'bg-indigo-50 text-indigo-700 border-indigo-100' : 'bg-slate-100 text-slate-700 border-slate-200'} font-semibold text-[10px] border">${source}</span>
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <select onchange="updateLeadStatusRemote('${idLead}', this.value)" class="px-2 py-1 rounded-lg border text-[11px] font-bold cursor-pointer focus:outline-none ${getStatusBadgeClass(status)}">
+                <option value="Baru" ${status === 'Baru' ? 'selected' : ''}>Baru</option>
+                <option value="Dihubungi" ${status === 'Dihubungi' ? 'selected' : ''}>Dihubungi</option>
+                <option value="Closing" ${status === 'Closing' ? 'selected' : ''}>Closing</option>
+              </select>
+            </td>
+            <td class="py-2.5 px-4 text-right whitespace-nowrap no-print">
+              <a href="${waHref}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                <span>WhatsApp</span>
+              </a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Mobile Touch Cards
+      mobileList.innerHTML = filtered.map(lead => {
+        const idLead = lead.ID_Lead || "";
+        const nama = lead.Nama_Prospek || "Calon Pelanggan";
+        const rawPhone = String(lead.No_WhatsApp || "").trim();
+        const displayPhone = formatPhoneDisplay(rawPhone, nama);
+        const need = lead.Kebutuhan_Produk || "-";
+        const source = lead.Sumber_Trafik || "Meta Ads";
+        const status = lead.Status_FollowUp || "Baru";
+        const waHref = buildWaUrl(displayPhone, nama, clientName, need);
+
+        return `
+          <div class="bg-white rounded-xl p-3 border border-slate-200/90 shadow-2xs space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-xs text-slate-900 truncate">${nama}</div>
+                <div class="text-[10px] font-mono text-slate-500 truncate mt-0.5">${displayPhone ? displayPhone + ' • ' : ''}${lead.Waktu_Masuk || ''}</div>
+                <div class="text-[11px] text-slate-600 truncate mt-0.5">${need}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px] shrink-0">${source}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <select onchange="updateLeadStatusRemote('${idLead}', this.value)" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer focus:outline-none ${getStatusBadgeClass(status)}">
+                <option value="Baru" ${status === 'Baru' ? 'selected' : ''}>Status: Baru</option>
+                <option value="Dihubungi" ${status === 'Dihubungi' ? 'selected' : ''}>Status: Dihubungi</option>
+                <option value="Closing" ${status === 'Closing' ? 'selected' : ''}>Status: Closing</option>
+              </select>
+              <a href="${waHref}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 active:bg-emerald-700 text-white font-bold text-xs">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // Update Status Prospek ke Google Sheets via GAS doPost
+    async function updateLeadStatusRemote(leadId, newStatus) {
+      const savedId = activeSessionId;
+      const savedPin = activeSessionPin;
+      if (!savedId || !savedPin || !leadId) return;
+
+      // Optimistic UI update
+      if (currentPayload && currentPayload.leadsList) {
+        const target = currentPayload.leadsList.find(l => String(l.ID_Lead) === String(leadId));
+        if (target) target.Status_FollowUp = newStatus;
+      }
+      renderLeads();
+
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({
+            action: "updateLeadStatus",
+            id: savedId,
+            pin: savedPin,
+            leadId: leadId,
+            newStatus: newStatus
+          })
+        });
+        showToast(`Status prospek diperbarui ke "${newStatus}".`, "success");
+      } catch (e) {
+        showToast("Perubahan status tersimpan secara lokal.", "info");
+      }
+    }
+
+    function formatPhoneDisplay(phone, nama) {
+      const cleaned = String(phone || "").trim();
+      const firstWordName = String(nama || "").split('(')[0].trim().toLowerCase();
+      // Abaikan jika terbaca teks nama (misalnya pengulangan kata pertama) atau kurang dari 8 digit angka
+      const digitsOnly = cleaned.replace(/\D/g, '');
+      if (!digitsOnly || digitsOnly.length < 8 || cleaned.toLowerCase() === firstWordName) {
+        return "";
+      }
+      if (digitsOnly.startsWith('62')) return '0' + digitsOnly.slice(2);
+      if (digitsOnly.startsWith('8')) return '0' + digitsOnly;
+      return digitsOnly;
+    }
+
+    function buildWaUrl(phone, nama, clientName, need) {
+      let digits = String(phone || "").replace(/\D/g, '');
+      if (digits.startsWith('0')) {
+        digits = '62' + digits.slice(1);
+      } else if (digits.startsWith('8')) {
+        digits = '62' + digits;
+      }
+      const cleanNama = String(nama || "").split('(')[0].trim();
+      const text = encodeURIComponent(`Halo ${cleanNama}, terima kasih telah menghubungi *${clientName}* terkait *${need}*. Admin kami siap membantu informasi selengkapnya.`);
+      return digits.length >= 10 ? `https://wa.me/${digits}?text=${text}` : '#';
+    }
+
+    function getStatusBadgeClass(status) {
+      const s = String(status).toLowerCase();
+      if (s === 'baru') return 'bg-amber-50 text-amber-800 border-amber-300';
+      if (s === 'dihubungi') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      return 'bg-emerald-50 text-emerald-700 border-emerald-300';
+    }
+
+    function setLeadFilter(status) {
+      activeLeadStatusFilter = status;
+      document.querySelectorAll('.status-filter-btn').forEach(btn => {
+        if (btn.getAttribute('data-status') === status) {
+          btn.className = 'status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white cursor-pointer shrink-0';
+        } else {
+          btn.className = 'status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer shrink-0';
+        }
+      });
+      renderLeads();
+    }
+
+    // Switch Primary Tab
+    function switchPrimaryTab(tabId) {
+      ['dashboard', 'pillars', 'sop'].forEach(id => {
+        const view = document.getElementById(`view-${id}`);
+        const btn = document.getElementById(`nav-tab-${id}`);
+        if (id === tabId) {
+          view.classList.remove('hidden');
+          btn.className = 'flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold border-b-2 border-indigo-400 text-white whitespace-nowrap transition cursor-pointer';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition cursor-pointer';
+        }
+      });
+      lucide.createIcons();
+    }
+
+    // Switch Right Workspace Pill Tab
+    function switchWorkspaceTab(tabName) {
+      const tabs = ['leads', 'strategy', 'checklist'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`pill-tab-${t}`);
+        const panel = document.getElementById(`panel-${t}`);
+        if (t === tabName) {
+          btn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shadow-2xs whitespace-nowrap transition cursor-pointer';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 whitespace-nowrap transition cursor-pointer';
+          panel.classList.add('hidden');
+        }
+      });
+      const btnCsv = document.getElementById('btn-export-csv');
+      if (btnCsv) {
+        btnCsv.style.display = tabName === 'leads' ? 'inline-flex' : 'none';
+      }
+      lucide.createIcons();
+    }
+
+    function exportLeadsCSV() {
+      const leads = (currentPayload && currentPayload.leadsList) ? currentPayload.leadsList : [];
+      if (leads.length === 0) {
+        showToast("Belum ada data prospek untuk diekspor.", "info");
+        return;
+      }
+      const clientId = (currentPayload.profile && currentPayload.profile.id) || "Klien";
+      const headers = ['ID_Lead', 'Waktu_Masuk', 'Nama_Prospek', 'No_WhatsApp', 'Kebutuhan_Produk', 'Sumber_Trafik', 'Status_FollowUp'];
+      const rows = leads.map(l => [
+        `"${l.ID_Lead || ''}"`,
+        `"${l.Waktu_Masuk || ''}"`,
+        `"${l.Nama_Prospek || ''}"`,
+        `"${l.No_WhatsApp || ''}"`,
+        `"${l.Kebutuhan_Produk || ''}"`,
+        `"${l.Sumber_Trafik || ''}"`,
+        `"${l.Status_FollowUp || 'Baru'}"`
+      ]);
+      const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csv));
+      link.setAttribute('download', `PantauAds_Leads_${clientId}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("Data Buku Tamu berhasil diunduh (.csv).", "success");
+    }
+
+    function copyWaScript() {
+      const clientName = (currentPayload && currentPayload.profile) ? currentPayload.profile.name : "Tim Kami";
+      const script = `Halo Bapak/Ibu/Kak, terima kasih telah menghubungi *${clientName}*. Tim kami siap membantu rincian informasi, katalog, maupun jadwal yang Anda butuhkan. Boleh info kebutuhan spesifiknya?`;
+      const el = document.createElement('textarea');
+      el.value = script;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast("Skrip sapaan WhatsApp berhasil disalin!", "success");
+    }
+
+    function copyBusinessId() {
+      const el = document.createElement('input');
+      el.value = '858200411470371';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('Partner Portfolio ID (858200411470371) disalin!', 'success');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const accent = type === 'success' ? 'border-emerald-400' : 'border-indigo-400';
+      const dot = type === 'success' ? 'bg-emerald-400' : 'bg-indigo-400';
+      toast.className = `bg-slate-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-lg border-l-4 ${accent} flex items-center gap-2 transition-all duration-300 pointer-events-auto`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full ${dot} shrink-0"></span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function logout() {
+      activeSessionId = "";
+      activeSessionPin = "";
+      currentPayload = null;
+      document.getElementById('dashboard-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-form').reset();
+    }
+  </script>
+</body>
+</html>
