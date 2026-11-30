@@ -705,8 +705,9 @@
       const leadsList = data.leadsList || [];
 
       const hasWebsite = Boolean(profile.website && String(profile.website).trim() !== "" && profile.website !== "-");
-      const hasGa4 = (ads.Total_Pengunjung_GA4 !== undefined && ads.Total_Pengunjung_GA4 !== null && ads.Total_Pengunjung_GA4 !== "") ||
-                     Number(ads.Total_Pengunjung_GA4 ?? ads.Klik_Meta ?? ads.Klik) > 0;
+      const ga4Source = ads.Total_Pengunjung_GA4 ?? ads.Pengunjung_GA4 ?? ads.Klik_Meta ?? ads.Klik;
+      const hasGa4 = (ga4Source !== undefined && ga4Source !== null && ga4Source !== "") ||
+                     (Number(ads.Total_Pengunjung_GA4) || Number(ads.Pengunjung_GA4) || Number(ads.Klik_Meta) || Number(ads.Klik) || 0) > 0;
       const hasGsc = seoHistory.length > 0;
       const hasMeta = (ads.Spend_Bulan_Ini !== undefined && ads.Spend_Bulan_Ini !== null) ||
                       Number(ads.Klik_Meta ?? ads.Klik) > 0 ||
@@ -760,7 +761,6 @@
         }
       });
     }
-
     // Render Seluruh Komponen Dasbor
     function renderDashboard(data) {
       document.getElementById('login-screen').classList.add('hidden');
